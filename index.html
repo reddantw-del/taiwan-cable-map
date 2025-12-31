@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>台灣海纜即時動態</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background: #020617; color: white; overflow: hidden; }
+        .glow-red { filter: drop-shadow(0 0 8px #ef4444); stroke: #ef4444; stroke-width: 4; animation: blink 2s infinite; }
+        .glow-blue { filter: drop-shadow(0 0 4px #0ea5e9); stroke: #0ea5e9; stroke-width: 2; opacity: 0.6; }
+        @keyframes blink { 50% { opacity: 0.4; } }
+        .station { fill: #3b82f6; }
+    </style>
+</head>
+<body>
+
+    <div class="absolute top-8 left-8 z-50 bg-slate-900/80 p-6 rounded-2xl border border-slate-700 backdrop-blur">
+        <h1 class="text-slate-400 text-sm font-bold mb-4 tracking-tighter">數發部即時數據連動</h1>
+        <div class="flex gap-10">
+            <div class="text-center">
+                <span id="active-num" class="text-5xl font-bold text-emerald-400">--</span>
+                <p class="text-xs text-slate-500 mt-1">正常運作</p>
+            </div>
+            <div class="text-center border-l border-slate-700 pl-10">
+                <span id="broken-num" class="text-5xl font-bold text-rose-500">--</span>
+                <p class="text-xs text-slate-500 mt-1">目前障礙</p>
+            </div>
+        </div>
+        <p id="update-time" class="text-[10px] text-slate-600 mt-4 uppercase">最後更新: 載入中...</p>
+    </div>
+
+    <div class="flex items-center justify-center h-screen">
+        <svg viewBox="0 0 800 800" class="w-[85vh] h-[85vh]">
+            <path fill="#1e293b" d="M400,300 L420,330 L430,400 L410,500 L380,570 L350,600 L320,550 L330,450 L360,350 Z" />
+            
+            <g fill="none">
+                <path id="APG" class="glow-blue" d="M420,330 Q600,200 750,150" />
+                <path id="EAC1" class="glow-blue" d="M430,400 Q700,500 780,700" />
+                <path id="TDM2" class="glow-blue" d="M360,350 Q200,300 100,280" />
+                <path id="C2C" class="glow-blue" d="M410,500 L600,750" />
+                <path id="RNAL" class="glow-blue" d="M420,330 L550,100" />
+            </g>
+        </svg>
+    </div>
+
+    <script>
+        const API_URL = "https://script.google.com/macros/s/AKfycbyzmZw3RSFmm_Lk6eb1o0aVb4mX1fG-u0x-8sssFG_8UZqcMB5mZcOU0lqDxLTniIab/exec"; // <--- 貼上剛才生成的網址
+
+        async function refreshData() {
+            try {
+                const res = await fetch(API_URL);
+                const data = await res.json();
+                
+                document.getElementById('active-num').innerText = data.activeCount;
+                document.getElementById('broken-num').innerText = data.brokenCount;
+                document.getElementById('update-time').innerText = `最後更新: ${new Date(data.updated).toLocaleString()}`;
+
+                // 將故障的海纜變為紅色
+                data.faultList.forEach(fault => {
+                    const cableElement = document.getElementById(fault.name);
+                    if (cableElement) {
+                        cableElement.classList.remove('glow-blue');
+                        cableElement.classList.add('glow-red');
+                    }
+                });
+            } catch (err) {
+                console.error("API 載入失敗", err);
+            }
+        }
+
+        refreshData();
+        setInterval(refreshData, 300000); // 每5分鐘自動抓取一次
+    </script>
+</body>
+</html>
